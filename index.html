@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3498db">
+<link rel="apple-touch-icon" href="character.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Physics 1 Pro - Final Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #2c3e50;
+            --primary-color: #3498db;
+            --accent-color: #e74c3c;
+            --correct-color: #2ecc71;
+            --pixel-font: 'Press Start 2P', cursive;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: #fff;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* --- START SCREEN --- */
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            text-align: center;
+            padding: 30px;
+            background: radial-gradient(circle at center, #fff 0%, #f0f2f5 100%);
+            z-index: 10;
+        }
+
+        #start-screen h1 {
+            font-size: 3rem;
+            font-weight: 900;
+            margin: 0;
+            background: linear-gradient(to right, #2c3e50, #3498db);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -2px;
+        }
+
+        #start-screen p {
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            margin-bottom: 40px;
+        }
+
+        .start-btn {
+            padding: 20px 50px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 10px 20px -10px rgba(52, 152, 219, 0.5);
+            transition: transform 0.2s;
+        }
+        .start-btn:active { transform: scale(0.95); }
+
+        /* --- QUIZ SCREEN --- */
+        #quiz-screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            padding: 20px;
+            overflow-y: auto; /* Dikey kaydırma açık */
+            background: #f8f9fa;
+        }
+
+        /* Header & Progress */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-shrink: 0; /* Header küçülmesin */
+        }
+        .progress-container {
+            flex-grow: 1;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-right: 15px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* Question Box */
+        .question-box {
+            background: #fff;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            border: 2px solid #f0f0f0;
+            flex-shrink: 0;
+        }
+        .question-text { font-size: 1.1rem; font-weight: 600; line-height: 1.4; }
+        
+        .question-img {
+            display: none;
+            max-width: 100%;
+            height: auto;
+            margin-top: 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        /* --- CHARACTER & DIALOGUE --- */
+        .character-area {
+            display: flex;
+            align-items: flex-start; /* Üstten hizala */
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .pixel-char-container {
+            width: 70px;
+            height: 70px;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .pixel-char-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            image-rendering: pixelated; /* Piksel art net görünsün */
+        }
+
+        .dialogue-bubble {
+            flex-grow: 1;
+            background: #fff;
+            border: 3px solid #000;
+            padding: 15px;
+            position: relative;
+            font-family: var(--pixel-font);
+            font-size: 0.75rem; /* Fontu biraz küçülttük mobilde sığsın */
+            line-height: 1.6;
+            box-shadow: 5px 5px 0px rgba(0,0,0,0.2);
+            min-height: 60px; /* Minimum yükseklik */
+        }
+
+        .dialogue-bubble::before {
+            content: ''; position: absolute; left: -15px; top: 20px;
+            width: 0; height: 0;
+            border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-right: 15px solid #000;
+        }
+        .dialogue-bubble::after {
+            content: ''; position: absolute; left: -9px; top: 23px;
+            width: 0; height: 0;
+            border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-right: 10px solid #fff;
+        }
+
+        /* --- ACTIONS AREA --- */
+        .actions-area {
+            margin-bottom: 30px;
+            /* Flex-grow yok, içeriğe göre uzayacak */
+        }
+
+        .hint-btn {
+            background: #f1c40f;
+            color: #000;
+            border: 3px solid #000;
+            padding: 12px;
+            font-family: var(--pixel-font);
+            font-size: 0.8rem;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 15px;
+            box-shadow: 3px 3px 0px #000;
+            transition: all 0.1s;
+        }
+        .hint-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #000;}
+        .hint-btn:disabled { background: #bdc3c7; opacity: 0.7; cursor: not-allowed; }
+
+        .options-grid { display: grid; gap: 10px; }
+
+        .option-btn {
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            color: var(--text-color);
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+        .option-btn:active { background: #f0f0f0; }
+
+        .correct { background: var(--correct-color) !important; border-color: #27ae60 !important; color: white; font-weight: bold;}
+        .wrong { background: var(--accent-color) !important; border-color: #c0392b !important; color: white; font-weight: bold;}
+
+        /* --- SOLUTION & TIMER --- */
+        #solution-box {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background: #fff;
+            border-left: 5px solid var(--primary-color);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        #timer-bar-container { margin-top: 10px; height: 5px; background: #eee; border-radius: 3px; display: none; }
+        #timer-bar { height: 100%; background: var(--primary-color); width: 100%; }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <div id="start-screen">
+            <h1>PHYSICS I</h1>
+            <p>Midterm Practice</p>
+            <button class="start-btn" onclick="startQuiz()">GO</button>
+            <div style="margin-top: 50px; font-size: 0.8rem; color: #ccc;">Mustafa Baran</div>
+        </div>
+
+        <div id="quiz-screen">
+            <div class="quiz-header">
+                <div class="progress-container">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+                <div style="font-weight: bold; color: var(--primary-color);" id="score-text">1 / 23</div>
+            </div>
+
+            <div class="question-box">
+                <div id="question-text" class="question-text">Soru yükleniyor...</div>
+                <img id="question-image" class="question-img" src="" alt="Question Diagram">
+            </div>
+
+            <div class="character-area">
+                <div class="pixel-char-container">
+                    <img src="character.png" alt="Character">
+                </div>
+                <div class="dialogue-bubble" id="char-dialogue">
+                    </div>
+            </div>
+
+            <div class="actions-area">
+                <button id="hint-btn" class="hint-btn" onclick="showHint()">💡 HINT (İpucu Ver)</button>
+                <div id="options-container" class="options-grid">
+                    </div>
+            </div>
+
+            <div id="solution-box">
+                <span style="display:block; font-weight:bold; color:var(--primary-color); margin-bottom:5px;">Çözüm:</span>
+                <span id="solution-text" style="font-size:0.9rem; line-height:1.4;"></span>
+                <div id="timer-bar-container">
+                    <div id="timer-bar"></div>
+                </div>
+                <div style="text-align: right; margin-top:5px; font-size: 0.7rem; color:#888;">Sonraki: <span id="countdown-text">10</span>s</div>
+            </div>
+
+            <div style="height: 50px;"></div> </div>
+    </div>
+
+    <script>
+        // --- SORU VERİTABANI (Resimler PNG Oldu) ---
+        const questionsSource = [
+            {
+                question: "The newton.meter.second (N.m.s) is a unit of:",
+                explanation: "Formül: Açısal Momentum (L) değişimi = Tork × Zaman. Birim: (N.m) × (s) = N.m.s.",
+                hint: "Tork'un birimini (N.m) ve bunu zamanla (s) çarptığında hangi büyüklüğün değiştiğini hatırla.",
+                answers: [
+                    { text: "Linear Momentum", correct: false },
+                    { text: "Angular Momentum", correct: true },
+                    { text: "Power", correct: false },
+                    { text: "Work", correct: false }
+                ]
+            },
+            {
+                question: "A disk (I = 12 kg.m²), angular acceleration α = 2 rad/s². Starts from rest. Work done in first 5s?",
+                explanation: "Son hız: ω = 0 + 2*5 = 10 rad/s. İş = ΔK = 1/2 * I * ω² = 1/2 * 12 * 100 = 600 J.",
+                hint: "Önce 5. saniyedeki açısal hızı (ω) bul. Sonra Dönme Kinetik Enerjisi formülünü kullan (1/2 I ω²).",
+                answers: [
+                    { text: "600 J", correct: true },
+                    { text: "0 J", correct: false },
+                    { text: "300 J", correct: false },
+                    { text: "60 J", correct: false }
+                ]
+            },
+            {
+                question: "(Varyasyon) A disk (I = 6 kg.m²), angular acceleration α = 2 rad/s². Starts from rest. Work done in first 5s?",
+                explanation: "I=6 oldu. ω yine 10 rad/s. K = 1/2 * 6 * 10² = 300 J.",
+                hint: "Eylemsizlik momenti (I) 6'ya düştü. İvme ve süre aynı olduğu için hız değişmez. Sadece enerjiyi tekrar hesapla.",
+                answers: [
+                    { text: "600 J", correct: false },
+                    { text: "300 J", correct: true },
+                    { text: "150 J", correct: false },
+                    { text: "1200 J", correct: false }
+                ]
+            },
+            {
+                question: "Net force Fx = -8x N acting on 2 kg body. Velocity at x=3 is 8 m/s. What is velocity at x=4?",
+                explanation: "W = ∫(-8x)dx (3'ten 4'e) = -28 J. ΔK = W => 1/2*2*(vf² - 64) = -28. vf = 6.",
+                hint: "Kuvvet değişkense İş = İntegral(Fdx). Bulduğun işi kinetik enerji değişimine eşitle.",
+                answers: [
+                    { text: "4 m/s", correct: false },
+                    { text: "5 m/s", correct: false },
+                    { text: "3 m/s", correct: false },
+                    { text: "6 m/s", correct: true },
+                    { text: "0 m/s", correct: false }
+                ]
+            },
+            {
+                question: "Potential energy U = (4x² - 2x + 2) J. Find conservative force at x = 2 m.",
+                explanation: "F = -dU/dx = -(8x - 2) = -8x + 2. x=2 için: -14 N.",
+                hint: "Kuvvet, potansiyel enerjinin türevinin eksilisidir (F = -dU/dx). Türev alıp x yerine 2 koy.",
+                answers: [
+                    { text: "-14i", correct: true },
+                    { text: "14i", correct: false },
+                    { text: "-6i", correct: false },
+                    { text: "-8i", correct: false }
+                ]
+            },
+            {
+                question: "Potential energy U = (4x² - 2x + 2) J. Find conservative force at x = 1 m.",
+                explanation: "F = -8x + 2. x=1 için: -6 N.",
+                hint: "Aynı fonksiyon: F = -8x + 2. Bu sefer x yerine 1 yaz.",
+                answers: [
+                    { text: "-14i", correct: false },
+                    { text: "14i", correct: false },
+                    { text: "-6i", correct: true },
+                    { text: "-2i", correct: false }
+                ]
+            },
+            {
+                question: "Velocity of 20 kg object changes from vo=3i-4j to vf=-6j+2k. Change in Kinetic Energy?",
+                explanation: "|vo|²=25, |vf|²=40. ΔK = 1/2*20*(40-25) = 150 J.",
+                hint: "Hız vektörlerinin büyüklüklerinin karesini (v²) bul. Sonra 1/2 m (v_son² - v_ilk²) yap.",
+                answers: [
+                    { text: "60 J", correct: false },
+                    { text: "150 J", correct: true },
+                    { text: "20 J", correct: false },
+                    { text: "200 J", correct: false },
+                    { text: "100 J", correct: false }
+                ]
+            },
+            {
+                question: "(Varyasyon) Velocity of 10 kg object changes from vo=3i+j to vf=-4j+4k. Change in Kinetic Energy?",
+                explanation: "|vo|²=10, |vf|²=32. ΔK = 1/2*10*(22) = 110 J.",
+                hint: "Pisagor ile hızların karesini bul: 3²+1²=10 ve 4²+4²=32.",
+                answers: [
+                    { text: "100 J", correct: false },
+                    { text: "60 J", correct: false },
+                    { text: "110 J", correct: true },
+                    { text: "20 J", correct: false }
+                ]
+            },
+            {
+                question: "Velocity of 800 g (0.8 kg) object changes from vo=3i-4j to vf=-6j+2k. Change in Kinetic Energy?",
+                explanation: "m = 0.8 kg. ΔK = 1/2 * 0.8 * (40-25) = 6 J.",
+                hint: "Dikkat: Kütle gram verilmiş, kg'a çevir (0.8 kg). Hızlar ilk soruyla aynı.",
+                answers: [
+                    { text: "4 J", correct: false },
+                    { text: "5 J", correct: false },
+                    { text: "6 J", correct: true },
+                    { text: "2 J", correct: false },
+                    { text: "0 J", correct: false }
+                ]
+            },
+            {
+                question: "Which one of the following statements is correct?",
+                explanation: "Yerçekimi (Gravity) korunumlu bir kuvvettir, işi yoldan bağımsızdır.",
+                hint: "Yerçekimi ve yay kuvveti 'Conservative' (Korunumlu) kuvvetlerdir. Sürtünme değildir.",
+                answers: [
+                    { text: "The force of gravity is a conservative force.", correct: true },
+                    { text: "The force of gravity can't do work.", correct: false },
+                    { text: "Kinetic energy can be negative.", correct: false },
+                    { text: "If only conservative forces act, KE does not change.", correct: false }
+                ]
+            },
+            {
+                question: "Solid cylinder (I=4 kg.m²). Net torque τ = 5t⁴ + 3t². Angular velocity after 2s?",
+                explanation: "α = τ/4. ω = ∫α dt. ω(2) = (1/4)*[32+8] = 10 rad/s.",
+                hint: "İvme = Tork / I. Önce ivme fonksiyonunu bul, sonra zamanına göre integralini alarak hızı bul.",
+                answers: [
+                    { text: "8 rad/s", correct: false },
+                    { text: "12 rad/s", correct: false },
+                    { text: "10 rad/s", correct: true },
+                    { text: "2 rad/s", correct: false },
+                    { text: "28 rad/s", correct: false }
+                ]
+            },
+            {
+                question: "Solid cylinder (I=4 kg.m²). Net torque τ = 3t³ + 8t. Angular velocity after 2s? (Varyasyon)",
+                explanation: "ω(2) = (1/4) * [ (3/4)*16 + 4*4 ] = 7 rad/s.",
+                hint: "Aynı mantık: Tork'u I'ya böl (4). Sonra integral al. t yerine 2 koy.",
+                answers: [
+                    { text: "28 rad/s", correct: false },
+                    { text: "14 rad/s", correct: false },
+                    { text: "7 rad/s", correct: true },
+                    { text: "36 rad/s", correct: false }
+                ]
+            },
+            {
+                question: "2 kg ball (1.5 m/s) collides and sticks to 2 kg ball (rest). Which statement is NOT correct?",
+                explanation: "Ei=2.25 J, Eson=1.125 J. Enerji korunmaz. Şıkta Eson=2.25 dediği için yanlıştır.",
+                hint: "Yapışan çarpışmalarda Momentum korunur ama Kinetik Enerji azalır. Şıkları buna göre ele.",
+                answers: [
+                    { text: "Speed of CM after collision is 3/4 m/s", correct: false },
+                    { text: "Momentum before collision is 3 kg.m/s", correct: false },
+                    { text: "Kinetic energy after collision is 2.25 J", correct: true },
+                    { text: "Momentum after collision is 3 kg.m/s", correct: false }
+                ]
+            },
+            {
+                question: "1 kg ball dropped from 50m, 1 kg thrown up 15 m/s. At 1.5s, velocity of center of mass?",
+                explanation: "v1 = -15, v2 = 0. Vcom = (-15 + 0)/2 = -7.5. En yakın şık -5j.",
+                hint: "Her iki topun 1.5 saniye sonraki hızlarını bul (v = v0 + at). Sonra (m1v1+m2v2) / toplam kütle yap.",
+                answers: [
+                    { text: "1 j", correct: false },
+                    { text: "10 j", correct: false },
+                    { text: "-15 j", correct: false },
+                    { text: "-5 j", correct: true },
+                    { text: "15 j", correct: false }
+                ]
+            },
+            {
+                question: "Hockey puck collision: m1=1kg (2 m/s), m2=0.5kg (stationary). Angles 37° and 53°. Final speeds?",
+                img: "hockey.png",
+                explanation: "X ve Y momentum korunumu denklemleri çözüldüğünde: v1f=1.6, v2f=2.4.",
+                hint: "X momentumunu (cos) ve Y momentumunu (sin) ayrı ayrı koru. İki bilinmeyenli denklem çıkacak.",
+                answers: [
+                    { text: "1.60 - 2.40", correct: true },
+                    { text: "1.20 - 1.60", correct: false },
+                    { text: "3.20 - 1.70", correct: false },
+                    { text: "1.52 - 1.30", correct: false }
+                ]
+            },
+            {
+                question: "25-kg block, spring k=8.0 kN/m. Pulled 10cm, released. At x=2.0cm, KE=12J. Work done by friction?",
+                explanation: "E_ilk = 40J. E_son = 12 + 13.6 = 25.6J (Notlardaki veri farklılığı). Fark notlarda -2.4J olarak hesaplanmış.",
+                hint: "Mekanik enerji korunmuyor. E_son - E_ilk sana sürtünmenin yaptığı işi verir.",
+                answers: [
+                    { text: "-2.9 J", correct: false },
+                    { text: "-3.4 J", correct: false },
+                    { text: "-2.4 J", correct: true },
+                    { text: "-6.2 J", correct: false },
+                    { text: "-4.0 J", correct: false }
+                ]
+            },
+            {
+                question: "2.0-kg block slides down plane (40°) at constant speed 5.0 m/s. Power done by gravity?",
+                explanation: "P = F * v. Yerçekimi bileşeni mg*sin40. P = 12.6 * 5 = 63 W.",
+                hint: "Güç = Kuvvet x Hız. Kuvvet olarak yerçekiminin eğik düzleme paralel bileşenini al (mg sin 40).",
+                answers: [
+                    { text: "74 W", correct: false },
+                    { text: "50 W", correct: false },
+                    { text: "63 W", correct: true },
+                    { text: "87 W", correct: false },
+                    { text: "16 W", correct: false }
+                ]
+            },
+            {
+                question: "Small marble rolls without slipping inside a pot. Kinetic energy at the bottom?",
+                img: "marble.png",
+                explanation: "Tepedeki potansiyel (mgh) en altta tamamen kinetiğe dönüşür. K = mgh.",
+                hint: "Enerji korunumu: Tepede hız sıfır, sadece potansiyel var. Dipte yükseklik sıfır, sadece kinetik var.",
+                answers: [
+                    { text: "mgh", correct: true },
+                    { text: "2mr²/5", correct: false },
+                    { text: "mgh + 2mr²/5", correct: false },
+                    { text: "mv²/2", correct: false }
+                ]
+            },
+            {
+                question: "Hoop (150 kg, R=4 m) rolls, center of mass speed 0.2 m/s. Work done to stop it?",
+                explanation: "Hoop için K = mv² (1/2mv² + 1/2Iw² toplamı). W = ΔK = 150 * 0.04 = 6 J.",
+                hint: "İçi boş halka (Hoop) yuvarlanırken toplam kinetik enerjisi mv² olur. İş bu enerjiye eşittir.",
+                answers: [
+                    { text: "6 J", correct: true },
+                    { text: "0.5 J", correct: false },
+                    { text: "8 J", correct: false },
+                    { text: "2 J", correct: false },
+                    { text: "4 J", correct: false }
+                ]
+            },
+            {
+                question: "Solid sphere rolls down incline (Length L, Angle 30°). Speed at bottom?",
+                img: "incline.png",
+                explanation: "mgh = 7/10 mv². Buradan v çekilirse √(10gh/7). h=Lsin30 olduğundan √(5gL/7).",
+                hint: "Küre için I = 2/5 mr². Enerji korunumunu yaz: mgh = 1/2mv² + 1/2Iw².",
+                answers: [
+                    { text: "√(5gL/7)", correct: true },
+                    { text: "√(2gL/5)", correct: false },
+                    { text: "√(5gL/14)", correct: false },
+                    { text: "√(14gL/5)", correct: false }
+                ]
+            },
+            {
+                question: "m1=2kg (-7i velocity, pos: 0,2), m2=2kg (8j velocity, pos: 3,0). Total Angular Momentum?",
+                img: "xyplane.png",
+                explanation: "L1 = 28k. L2 = 48k. Toplam = 76k.",
+                hint: "L = r x p. Her iki cisim için ayrı ayrı vektörel çarpım yap (i, j, k kuralına dikkat et).",
+                answers: [
+                    { text: "-76k", correct: false },
+                    { text: "-52k", correct: false },
+                    { text: "+52k", correct: false },
+                    { text: "+64k", correct: false },
+                    { text: "+76k", correct: true }
+                ]
+            },
+            {
+                question: "Turntable I=700 kg.m². Man (75kg) at center, initial 1 rev/s. Man moves 2m away. New speed?",
+                explanation: "L korunur. I_ilk*w1 = I_son*w2. I_son = 700 + 75*4 = 1000. 700*1 = 1000*w2. w2=0.7.",
+                hint: "Açısal momentum korunur. Adam dışarı gidince eylemsizlik momenti (I) artar, bu yüzden hız azalır.",
+                answers: [
+                    { text: "0.7 rev/s", correct: true },
+                    { text: "4.2 rev/s", correct: false },
+                    { text: "1.4 rev/s", correct: false },
+                    { text: "1.0 rev/s", correct: false }
+                ]
+            },
+            {
+                question: "Force-Time Graph (Triangle form t=4 to t=12, peak Force=8N). Change of momentum (Impulse)?",
+                img: "graph.png",
+                explanation: "Alan = (Taban x Yükseklik)/2 = (8x8)/2 = 32.",
+                hint: "Kuvvet-Zaman grafiğinin altındaki alan İtme'yi (Momentum değişimini) verir. Üçgenin alanını bul.",
+                answers: [
+                    { text: "30 N.s", correct: false },
+                    { text: "48 N.s", correct: false },
+                    { text: "40 N.s", correct: false },
+                    { text: "16 N.s", correct: false },
+                    { text: "32 N.s", correct: true }
+                ]
+            }
+        ];
+
+        // --- UYGULAMA MANTIĞI ---
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let countdownTimer;
+        let currentQuestion = null;
+        let typingInterval; // Typewriter için interval değişkeni
+
+        const dialogues = {
+            start: ["Hazır mısın? Başlıyoruz!", "Bakalım ne kadar çalışmışsın!", "Dikkatli oku, süreye takılma."],
+            correct: ["Harika! Doğru cevap.", "Süpersin, aynen devam!", "Boom! Tam isabet.", "Bu konu oturmuş gibi."],
+            wrong: ["Ah, yanlış oldu. Çözüme bak.", "Tüh! Bir dahakine dikkat et.", "Pes etmek yok, öğreniyoruz.", "Formülü hatırlamaya çalış."],
+            hint: ["İpucu geliyor, iyi dinle...", "Şöyle düşünmeni tavsiye ederim:", "Küçük bir yardım:"]
+        };
+
+        function getRandomDialogue(type) {
+            const list = dialogues[type];
+            return list[Math.floor(Math.random() * list.length)];
+        }
+
+        // --- YENİ TYPEWRITER FONKSİYONU ---
+        function typeWriter(text, element) {
+            clearInterval(typingInterval); // Varsa önceki yazmayı durdur
+            element.innerHTML = ""; // İçeriği temizle
+            let i = 0;
+            const speed = 30; // Yazma hızı (ms)
+
+            typingInterval = setInterval(() => {
+                element.innerHTML += text.charAt(i);
+                i++;
+                // Yazı uzadıkça ekranı aşağı kaydır (Overlap önlemek için doğal akış)
+                if (i % 5 === 0) { // Her 5 karakterde bir kontrol et
+                   // Otomatik kaydırma gerekirse buraya eklenebilir ama Flexbox hallediyor
+                }
+                if (i >= text.length) {
+                    clearInterval(typingInterval);
+                }
+            }, speed);
+        }
+
+        function charSays(text) {
+            const bubble = document.getElementById('char-dialogue');
+            // Animasyonu her seferinde tetiklemek yerine typewriter kullanıyoruz
+            typeWriter(text, bubble);
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startQuiz() {
+            questions = [...questionsSource];
+            shuffleArray(questions);
+            currentQuestionIndex = 0;
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'flex';
+            showQuestion();
+        }
+
+        function showQuestion() {
+            currentQuestion = questions[currentQuestionIndex];
+            
+            // UI Sıfırla
+            document.getElementById('solution-box').style.display = 'none';
+            document.getElementById('timer-bar-container').style.display = 'none';
+            document.getElementById('hint-btn').disabled = false;
+            document.getElementById('question-text').innerText = currentQuestion.question;
+            document.getElementById('score-text').innerText = `${currentQuestionIndex + 1} / ${questions.length}`;
+
+            // RESİM KONTROLÜ
+            const imgElement = document.getElementById('question-image');
+            if (currentQuestion.img) {
+                imgElement.src = currentQuestion.img;
+                imgElement.style.display = 'block';
+            } else {
+                imgElement.style.display = 'none';
+                imgElement.src = "";
+            }
+            
+            // Karakter Konuşması
+            charSays(getRandomDialogue('start'));
+
+            // Progress Bar
+            const progressPercent = ((currentQuestionIndex) / questions.length) * 100;
+            document.getElementById('progress-fill').style.width = `${progressPercent}%`;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            currentQuestion.answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('option-btn');
+                button.dataset.correct = answer.correct;
+                button.onclick = (e) => selectAnswer(e);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function showHint() {
+            if (currentQuestion && !document.getElementById('hint-btn').disabled) {
+                const hintText = getRandomDialogue('hint') + "\n\n" + currentQuestion.hint;
+                charSays(hintText);
+                document.getElementById('hint-btn').disabled = true;
+            }
+        }
+
+        function selectAnswer(e) {
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.dataset.correct === "true";
+            const optionsContainer = document.getElementById('options-container');
+
+            Array.from(optionsContainer.children).forEach(button => {
+                button.disabled = true;
+                if (button.dataset.correct === "true") {
+                    button.classList.add('correct');
+                }
+            });
+
+            if (!isCorrect) {
+                selectedBtn.classList.add('wrong');
+                charSays(getRandomDialogue('wrong'));
+            } else {
+                charSays(getRandomDialogue('correct'));
+            }
+
+            document.getElementById('hint-btn').disabled = true;
+
+            // Çözümü Göster
+            const solutionBox = document.getElementById('solution-box');
+            document.getElementById('solution-text').innerText = currentQuestion.explanation;
+            solutionBox.style.display = 'block';
+            
+            // Otomatik kaydırma (Telefonda çözüm görünsün diye)
+            solutionBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            startNextTimer();
+        }
+
+        function startNextTimer() {
+            let timeLeft = 10;
+            const timerBar = document.getElementById('timer-bar');
+            const timerContainer = document.getElementById('timer-bar-container');
+            const countdownText = document.getElementById('countdown-text');
+            
+            timerContainer.style.display = 'block';
+            timerBar.style.width = '100%';
+            timerBar.style.transition = 'width 10s linear';
+            
+            setTimeout(() => { timerBar.style.width = '0%'; }, 100);
+
+            countdownTimer = setInterval(() => {
+                timeLeft--;
+                countdownText.innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(countdownTimer);
+                    nextQuestion();
+                }
+            }, 1000);
+        }
+
+        function nextQuestion() {
+            clearInterval(countdownTimer);
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                showQuestion();
+                // Sayfayı yukarı kaydır yeni soru için
+                document.getElementById('quiz-screen').scrollTop = 0;
+            } else {
+                charSays("Tebrikler! Sınav bitti. Tekrar denemek için sayfayı yenile.");
+                setTimeout(() => location.reload(), 4000);
+            }
+        }
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('Service Worker kayıtlı:', reg))
+            .catch(err => console.log('Service Worker hatası:', err));
+    });
+}
+    </script>
+</body>
+</html>
